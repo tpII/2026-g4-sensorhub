@@ -118,6 +118,18 @@ authorization {
 }
 
 ## ------------------------------------------------------------------------------
+## Mensajes retenidos
+## Se guardan en disco (data_dir del contenedor) en lugar de en memoria, para que
+## sobrevivan a un reinicio de EMQX.
+## ------------------------------------------------------------------------------
+retainer {
+  backend {
+    type = built_in_database
+    storage_type = disc
+  }
+}
+
+## ------------------------------------------------------------------------------
 ## Conectores HTTP (Conexión base hacia InfluxDB v2 en la red de Docker)
 ## ------------------------------------------------------------------------------
 connectors {
