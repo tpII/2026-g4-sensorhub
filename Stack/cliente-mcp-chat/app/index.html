@@ -12,7 +12,7 @@
   button:disabled { opacity: .5; }
   .step { border-left: 3px solid #555; margin: 8px 0; padding: 4px 12px; }
   .step b { display: block; margin-bottom: 4px; }
-  .mcp_tools { border-color: #a855f7; } .llm_request { border-color: #3b82f6; } .llm_response { border-color: #22c55e; }
+  .mcp_tools, .mcp_resources { border-color: #a855f7; } .llm_request { border-color: #3b82f6; } .llm_response { border-color: #22c55e; }
   .tool_call { border-color: #f59e0b; } .elicitation { border-color: #ec4899; } .error { border-color: #ef4444; } .reply { border-color: #eee; font-size: 16px; white-space: pre-wrap; }
   pre { background: #1b1b1b; padding: 8px; border-radius: 6px; overflow-x: auto; white-space: pre-wrap; word-break: break-word; max-height: 360px; overflow-y: auto; }
   small { color: #888; }
@@ -26,7 +26,8 @@
 const out = document.getElementById("out"), f = document.getElementById("f"), q = document.getElementById("q"), b = document.getElementById("b");
 const TITLES = {
   mcp_tools: "1. Cliente → MCP: tools/list (lo que el servidor ofrece)",
-  llm_request: "→ Cliente → LLM: mensajes enviados (+ las tools de arriba)",
+  mcp_resources: "2. Cliente → MCP: resources/list + resources/read (se adjuntan al system prompt)",
+  llm_request: "→ Cliente → LLM: mensajes enviados (+ las tools y resources de arriba)",
   llm_response: "← LLM → Cliente: respuesta",
   elicitation: "Servidor MCP → Usuario: elicitation (el usuario eligió)",
   tool_call: "Cliente → MCP: tools/call (ejecutado por el cliente, pedido por el LLM)",

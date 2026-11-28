@@ -100,6 +100,7 @@ class MCPClient:
         self._anthropic: AsyncAnthropic | None = None
         self.instructions: str | None = None
         self.tools: list[dict] = []
+        self.resources: list[dict] = []  # resources leídos al conectar, adjuntados al system prompt
         self.messages: list[dict] = []
         self.trace = trace  # todo lo que pasa, en orden, para mostrarlo en la página
 
@@ -147,6 +148,18 @@ class MCPClient:
         ]
         self.trace.append({"type": "mcp_tools", "instructions": self.instructions, "tools": self.tools})
 
+        # Resources: según la spec los controla la aplicación, no el modelo ("application-driven").
+        # Este cliente usa la "inclusión automática de contexto": lee todos los resources de texto
+        # y los adjunta al system prompt. Sirve porque son pocos y chicos (hoy, sensorhub://device-types).
+        if self.client.server_capabilities.resources:
+            response = await self.client.list_resources()
+            for resource in response.resources:
+                result = await self.client.read_resource(resource.uri)
+                text = "\n".join(c.text for c in result.contents if isinstance(c, TextResourceContents))
+                if text:
+                    self.resources.append({"uri": resource.uri, "description": resource.description, "text": text})
+            self.trace.append({"type": "mcp_resources", "resources": self.resources})
+
     async def handle_elicitation(self, context: ClientRequestContext, params: ElicitRequestParams) -> ElicitResult:
         """MCP elicitation: el servidor pregunta, el usuario elige en la página."""
         field, spec = next(iter(params.requested_schema["properties"].items()))
@@ -169,8 +182,10 @@ class MCPClient:
         history_length = len(self.messages)
         self.messages.append({"role": "user", "content": query})
 
-        # Instrucciones del servidor MCP + nuestro system prompt mínimo.
+        # Instrucciones del servidor MCP + resources del servidor + nuestro system prompt mínimo.
         system = SYSTEM_PROMPT.format(now=datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S"))
+        for resource in reversed(self.resources):
+            system = f'<resource uri="{resource["uri"]}">\n{resource["text"]}\n</resource>\n\n' + system
         if self.instructions:
             system = self.instructions + "\n\n" + system
 
