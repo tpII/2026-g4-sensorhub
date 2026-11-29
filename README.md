@@ -156,6 +156,17 @@ Ver el detalle en la [wiki 06, sección 3](https://github.com/tpII/2026-g4-senso
 
 ---
 
+### Diagrama de red: despliegue con tailnet
+
+Red completa del ecosistema de ejemplo expuesto a internet con Tailscale Funnel: nodos ESP32 en cualquier red, PC servidor con el stack en la red Docker `sensorhub_network`, agentes con modelos cloud y PC con el modelo local en la tailnet. El despliegue solo local y la fuente editable en draw.io están en la [wiki](https://github.com/tpII/2026-g4-sensorhub/wiki#diagramas-de-red-del-ecosistema).
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/red-sensorhub-tailnet-dark.png">
+  <img alt="Diagrama de red de SensorHub con tailnet: Tailscale Funnel publica el MCP y el broker en sensorhub.tailf54415.ts.net, los nodos se conectan desde cualquier red y los agentes cloud consumen el MCP" src="docs/images/red-sensorhub-tailnet-light.png">
+</picture>
+
+---
+
 ### Despliegue y Ejecución del Servidor MCP y Stack MQTT
 
 #### 1. Prerrequisitos
@@ -261,6 +272,7 @@ cd 2026-g4-sensorhub
 │   ├── cliente-mcp-chat/     # Cliente MCP con página de chat
 │   ├── tunel-local/          # Exposición con Tailscale Funnel
 │   └── README.md             # Guía de configuración del stack y reglas SQL
+├── docs/images/              # Imágenes del README (diagrama de red, versiones clara y oscura)
 ├── start.ps1                 # Script de inicio rápido para Windows (PowerShell)
 ├── start.sh                  # Script de inicio rápido para Linux / macOS (bash)
 └── README.md                 # Documentación general del proyecto
