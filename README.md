@@ -14,6 +14,7 @@
 <a href="https://modelcontextprotocol.io/specification/2026-07-28"><img alt="MCP 2026-07-28" src="https://img.shields.io/badge/MCP-2026--07--28-111111"></a>
 <a href="https://github.com/modelcontextprotocol/python-sdk"><img alt="MCP Python SDK 2.3" src="https://img.shields.io/badge/MCP%20Python%20SDK-2.3-111111"></a>
 <a href="https://www.python.org/"><img alt="Python 3.12" src="https://img.shields.io/badge/Python-3.12-3776AB?logo=python&logoColor=white"></a>
+<a href="https://github.com/vllm-project/vllm"><img alt="vLLM 0.33.0" src="https://img.shields.io/badge/vLLM-0.33.0-5C3EE8"></a>
 <a href="https://docs.docker.com/compose/"><img alt="Docker Compose v2" src="https://img.shields.io/badge/Docker%20Compose-v2-2496ED?logo=docker&logoColor=white"></a>
 <a href="https://tailscale.com/kb/1223/funnel"><img alt="Tailscale Funnel 1.104.4" src="https://img.shields.io/badge/Tailscale%20Funnel-1.104.4-242424?logo=tailscale&logoColor=white"></a>
 <a href="https://github.com/tpII/2026-g4-sensorhub/wiki"><img alt="Wiki" src="https://img.shields.io/badge/docs-wiki-0969DA?logo=github&logoColor=white"></a>
