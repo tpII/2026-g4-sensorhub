@@ -1,7 +1,25 @@
-# SensorHub 🌐🤖
+<div align="center">
 
-> **Taller de Proyecto II (2026) — Grupo G4**
-> Plataforma IoT para interacción con Modelos de Lenguaje (LLM) mediante **Model Context Protocol (MCP)**.
+<h1>SensorHub 🌐🤖</h1>
+
+<p><b>Plataforma IoT para interactuar con sensores y actuadores desde Modelos de Lenguaje (LLM) mediante Model Context Protocol (MCP).</b></p>
+
+<p><i>Taller de Proyecto II (2026) — Grupo G4</i></p>
+
+<p>
+<a href="https://docs.espressif.com/projects/esp-idf/en/v5.5.6/"><img alt="ESP-IDF v5.5.6" src="https://img.shields.io/badge/ESP--IDF-v5.5.6-E7352C?logo=espressif&logoColor=white"></a>
+<a href="https://www.freertos.org/"><img alt="FreeRTOS" src="https://img.shields.io/badge/FreeRTOS-ESP--IDF-6CB33E"></a>
+<a href="https://www.emqx.com/"><img alt="EMQX 5.8.0" src="https://img.shields.io/badge/EMQX-5.8.0-6A2CDB"></a>
+<a href="https://www.influxdata.com/"><img alt="InfluxDB 2.7" src="https://img.shields.io/badge/InfluxDB-2.7-22ADF6?logo=influxdb&logoColor=white"></a>
+<a href="https://modelcontextprotocol.io/specification/2026-07-28"><img alt="MCP 2026-07-28" src="https://img.shields.io/badge/MCP-2026--07--28-111111"></a>
+<a href="https://github.com/modelcontextprotocol/python-sdk"><img alt="MCP Python SDK 2.3" src="https://img.shields.io/badge/MCP%20Python%20SDK-2.3-111111"></a>
+<a href="https://www.python.org/"><img alt="Python 3.12" src="https://img.shields.io/badge/Python-3.12-3776AB?logo=python&logoColor=white"></a>
+<a href="https://docs.docker.com/compose/"><img alt="Docker Compose v2" src="https://img.shields.io/badge/Docker%20Compose-v2-2496ED?logo=docker&logoColor=white"></a>
+<a href="https://tailscale.com/kb/1223/funnel"><img alt="Tailscale Funnel 1.104.4" src="https://img.shields.io/badge/Tailscale%20Funnel-1.104.4-242424?logo=tailscale&logoColor=white"></a>
+<a href="https://github.com/tpII/2026-g4-sensorhub/wiki"><img alt="Wiki" src="https://img.shields.io/badge/docs-wiki-0969DA?logo=github&logoColor=white"></a>
+</p>
+
+</div>
 
 ---
 
@@ -21,45 +39,9 @@
 
 ## 🚀 Inicio Rápido
 
-> **Requisito:** tener [Docker Desktop](https://www.docker.com/products/docker-desktop/) instalado y corriendo.
-
-Se clona el repositorio y se ejecuta el script desde la raíz del proyecto:
-
-**Windows (PowerShell):**
-```powershell
-# Stack base (EMQX + InfluxDB + MCP + Inspector)
-.\start.ps1
-
-# Stack completo + simuladores de sensores
-.\start.ps1 -Simuladores
-
-# Detener todo
-.\start.ps1 -Detener
-```
-
-**Linux / macOS (bash):**
-```bash
-# Dar permisos la primera vez
-chmod +x start.sh
-
-# Stack base
-./start.sh
-
-# Stack completo + simuladores de sensores
-./start.sh --simuladores
-
-# Detener todo
-./start.sh --detener
-```
-
-Al finalizar el script, las interfaces estarán disponibles en:
-
-| Servicio | URL | Usuario / Contraseña |
-| :--- | :--- | :--- |
-| EMQX Dashboard | http://localhost:18083 | `admin` / `admin` |
-| InfluxDB UI | http://localhost:8086 | `admin` / `adminpassword123` |
-| MCP Inspector | http://localhost:6274 | — (conectar a `http://sensorhub_mcp:8000/mcp`) |
-| MCP API | http://localhost:8000/mcp | — |
+> **Requisito:** Docker con Compose v2 ([Docker Engine](https://docs.docker.com/engine/install/) en Linux o [Docker Desktop](https://www.docker.com/products/docker-desktop/) en Windows).
+>
+> 📘 **Guía de instalación completa** (despliegue solo local o con tailnet, secretos, todas las variables de los `.env`, cuenta de Tailscale, modelo para el chat y flasheo del firmware): [wiki, Inicio rápido](https://github.com/tpII/2026-g4-sensorhub/wiki/Inicio-Rapido).
 
 ---
 
@@ -112,7 +94,7 @@ El diseño del stack Firmware ↔ MQTT ↔ TSDB se rige por cuatro premisas fund
 
 2. **Fuente Única de Verdad (*Single Source of Truth*):** La identidad y la clase funcional de un dispositivo residen exclusivamente en la estructura del tópico MQTT (`sensorhub/<device_type>/<device_id>/<canal>`). Los cuerpos de mensaje en JSON contienen únicamente la información propia de cada sensor, sin redundar metadatos.
 
-3. **Broker Efímero vs. Persistencia en TSDB:** El broker EMQX es 100% libre de estado (*stateless*) — puede destruirse o recrearse en frío en cualquier momento sin perder historia. Toda la persistencia de series temporales, confirmaciones de actuadores y eventos de ciclo de vida recae en **InfluxDB v2**, que sí tiene almacenamiento persistente.
+3. **Broker Efímero vs. Persistencia en TSDB:** El broker EMQX no tiene volumen propio: su configuración se genera en cada arranque desde plantillas y puede destruirse o recrearse en frío en cualquier momento sin perder historia (los mensajes retenidos se guardan en el disco del contenedor, así que sobreviven a un reinicio, pero no a una recreación). Toda la persistencia de series temporales, confirmaciones de actuadores y eventos de ciclo de vida recae en **InfluxDB v2**, que sí tiene almacenamiento persistente.
 
 4. **Escalabilidad horizontal:** La arquitectura soporta diferentes *tipos* de dispositivo, cada uno con múltiples instancias identificadas por `device_id`. La estructura de los tópicos refleja esta jerarquía y permite incorporar nuevos tipos de nodo sin modificar el stack de backend.
 
@@ -125,15 +107,16 @@ El diseño del stack Firmware ↔ MQTT ↔ TSDB se rige por cuatro premisas fund
 | **Protocolo de IA** | [Model Context Protocol (SDK oficial de Python, v2)](https://modelcontextprotocol.io/) | Servidor MCP en Python que expone herramientas de consulta y control al LLM. Transporte Streamable HTTP. |
 | **Broker MQTT** | [EMQX 5](https://www.emqx.io/) | Ingesta de mensajería de alta concurrencia y motor de reglas SQL *stateless* que escribe directamente en InfluxDB. |
 | **Base de Datos** | [InfluxDB v2](https://www.influxdata.com/) | Almacenamiento optimizado de métricas y eventos en series temporales con lenguaje de consulta Flux. |
-| **Microcontroladores** | [ESP32 (ESP-IDF)](https://www.espressif.com/) | Nodos embebidos en C (FreeRTOS) que leen sensores (DHT, PIR) y controlan actuadores (Switch), publicando telemetría y recibiendo comandos por MQTT según el contrato de mensajería. |
-| **Virtualización** | Docker & Docker Compose | Despliegue contenerizado del stack de backend (EMQX + InfluxDB) y entornos de simulación. |
+| **Microcontroladores** | [ESP32 (ESP-IDF)](https://www.espressif.com/) | Nodos embebidos en C (FreeRTOS) que leen sensores (DHT, PIR) y controlan actuadores (Switch), publicando telemetría y recibiendo comandos por MQTT según el contrato de mensajería. Un único firmware para los tres tipos, WiFi por provisioning BLE y hora por SNTP. |
+| **Virtualización** | Docker & Docker Compose | Despliegue contenerizado de todo el sistema (EMQX, InfluxDB, servidor MCP, túnel, cliente de chat y simuladores) y compilación y flasheo del firmware con la imagen oficial de ESP-IDF. |
+| **Exposición a internet** (opcional) | [Tailscale Funnel](https://tailscale.com/kb/1223/funnel) | Publica el servidor MCP y el broker (MQTTS) con certificado válido y sin IP pública, para nodos remotos y agentes con modelos cloud. |
 
 ### Model Context Protocol (MCP)
 
 Estándar abierto promovido por Anthropic que define cómo los modelos de lenguaje interactúan con herramientas y datos externos. Provee tres primitivas:
 
 - **Tools:** Funciones ejecutables invocadas por el LLM con parámetros estructurados (JSON Schema). Mecanismo principal de SensorHub.
-- **Resources:** Archivos o datos de contexto leídos pasivamente por el LLM (ej. catálogo de dispositivos registrados).
+- **Resources:** Datos de contexto de solo lectura que la aplicación adjunta al contexto del LLM (en SensorHub, `sensorhub://device-types`: el catálogo de tipos de dispositivo).
 - **Prompts:** Guías interactivas predefinidas para orientar al usuario.
 
 ---
@@ -177,11 +160,11 @@ Ver el detalle en la [wiki 06, sección 3](https://github.com/tpII/2026-g4-senso
 #### 1. Prerrequisitos
 El servidor MCP consulta los datos que generan el Stack y los simuladores. Antes de iniciarlo:
 ```bash
-# 1. Levantar EMQX e InfluxDB
+# 1. Levantar EMQX e InfluxDB (con Stack/.env completo, ver Inicio Rápido)
 cd Stack && docker compose up -d
 
-# 2. Levantar los simuladores de sensores
-cd simuladores-mqtt && docker compose up -d
+# 2. (Opcional) Levantar los simuladores de sensores (con su .env)
+cd simuladores-mqtt && docker compose up -d --build
 ```
 
 #### 2. Opciones de Ejecución
@@ -189,7 +172,7 @@ cd simuladores-mqtt && docker compose up -d
 - **Opción A — Python local (recomendado para desarrollo y depuración):**
   ```bash
   cd MCP
-  cp .env.example .env        # Ajustar hosts a localhost si se ejecuta fuera de Docker
+  cp .env.example .env        # Completar contraseñas y token; ajustar hosts a localhost si se ejecuta fuera de Docker
   pip install -r requirements.txt
   python -m sensorhub_mcp
   ```
@@ -201,30 +184,29 @@ cd simuladores-mqtt && docker compose up -d
   ```
   El servicio se conecta a `sensorhub_network` y resuelve `sensorhub_emqx` e `sensorhub_influxdb` automáticamente.
 
-El servidor quedará disponible en `http://localhost:8000/mcp`.
+El servidor quedará disponible en `http://localhost:8000/mcp` y exige en cada pedido el header `Authorization: Bearer <MCP_AUTH_TOKEN>` (ver [`MCP/README.md`](MCP/README.md#autenticación-token-fijo)).
 
 ---
 
 ### Pruebas y Validación
 
-1. **Cliente MCP mínimo en Python:** las tools son asíncronas y reciben el contexto del servidor, así que se prueban a través del protocolo con el cliente oficial del SDK (`pip install mcp`). El ejemplo completo está en [`MCP/README.md`](MCP/README.md#1-con-un-cliente-mcp-mínimo-en-python); los errores llegan con `isError == True`.
-
-2. **MCP Inspector (interfaz gráfica para depurar tools):**
+1. **MCP Inspector (interfaz gráfica para depurar tools):**
    ```bash
    cd MCP
    docker compose up -d mcp-inspector
    ```
-   Abrir `http://localhost:6274` en el navegador y conectar a `http://sensorhub_mcp:8000/mcp` (dentro de Docker) o `http://localhost:8000/mcp` (si se usa `npx @modelcontextprotocol/inspector`).
+   Abrir `http://localhost:6274` en el navegador y conectar a `http://sensorhub_mcp:8000/mcp` (dentro de Docker) o `http://localhost:8000/mcp` (si se usa `npx @modelcontextprotocol/inspector`), cargando el token en *Authentication → Custom Headers* (`Authorization: Bearer <token>`).
 
-3. **Conexión a Clientes LLM Reales (Claude Desktop / Agentes):**
-   Agregar el servidor MCP como endpoint remoto por URL (`http://localhost:8000/mcp`) en la configuración del cliente.
+2. **Conexión a Clientes LLM Reales (Claude Desktop / Claude Code / Agentes):**
+   Agregar el servidor MCP como endpoint remoto por URL (`http://localhost:8000/mcp`, o `http://<ip-pc-servidor>:8000/mcp` desde la LAN agregando la IP a `MCP_ALLOWED_HOSTS`) con el header `Authorization: Bearer <token>`. Por ejemplo, en Claude Code:
+   ```bash
+   claude mcp add --transport http sensorhub http://localhost:8000/mcp --header "Authorization: Bearer <token>"
+   ```
+
+3. **Cliente MCP con chat propio:** [`Stack/cliente-mcp-chat`](Stack/cliente-mcp-chat/README.md) levanta una página de chat (`http://localhost:8080`) que usa el servidor MCP con un modelo local (vLLM) o cloud, y muestra cada mensaje entre el usuario, el modelo y el servidor ([wiki 08](https://github.com/tpII/2026-g4-sensorhub/wiki/08-Agente-Local-y-Flujo-de-una-Consulta)).
 
 4. **Acceso Remoto desde Modelos en la Nube:**
-   Para conectar modelos o servicios externos sin IP pública, se puede exponer el puerto mediante un túnel con herramientas como cloudflare tunner o ngrok para pruebas rapidas:
-   ```bash
-   ngrok http 8000
-   ```
-   Y configurar en el cliente la URL pública resultante: `https://<dominio-ngrok>.ngrok-free.app/mcp`.
+   El proyecto expone el MCP (y el broker, para nodos remotos) con **Tailscale Funnel** desde [`Stack/tunel-local`](Stack/tunel-local/README.md), sin IP pública: el MCP queda en `https://<nodo>.<tailnet>.ts.net/mcp`, que se carga como conector personalizado en el cliente (por ejemplo claude.ai) junto con el header del token. Los pasos, desde la creación de la cuenta, están en la [wiki, Inicio rápido](https://github.com/tpII/2026-g4-sensorhub/wiki/Inicio-Rapido). Para una prueba rápida también sirve otro túnel (por ejemplo `ngrok http 8000`), agregando su dominio a `MCP_ALLOWED_HOSTS` y `MCP_ALLOWED_ORIGINS`.
 
 ---
 
@@ -253,7 +235,7 @@ cd 2026-g4-sensorhub
 │   └── utils/                # Docker Compose para compilar, flashear y monitorear el ESP32
 ├── MCP/                      # Servidor MCP (Python, SDK oficial v2)
 │   ├── sensorhub_mcp/        # Paquete modular del servidor
-│   │   ├── tools/            # Implementación de tools (climate, pir, switch, device_resolution, common)
+│   │   ├── tools/            # Implementación de tools (climate, pir, switch, status, device_resolution, common)
 │   │   ├── resources.py      # Resource sensorhub://device-types
 │   │   ├── config.py         # Carga de variables de entorno
 │   │   ├── devices.py        # Registro y matching difuso de dispositivos
@@ -289,13 +271,15 @@ cd 2026-g4-sensorhub
 
 | Página | Contenido |
 | :--- | :--- |
+| 🚀 [Inicio rápido](https://github.com/tpII/2026-g4-sensorhub/wiki/Inicio-Rapido) | Guía de instalación completa: despliegue solo local o con tailnet, `.env`, Tailscale, modelo y firmware |
 | 📘 [01. Visión y Arquitectura](https://github.com/tpII/2026-g4-sensorhub/wiki/01-Vision-y-Arquitectura) | Propósito del proyecto, principios rectores y flujos de información |
-| 🔧 [02. Tecnologías y Conceptos Clave](https://github.com/tpII/2026-g4-sensorhub/wiki/02-Tecnologias-y-Conceptos-Clave) | MCP, MQTT, EMQX e InfluxDB — fundamentos y criterios de selección |
+| 🔧 [02. Tecnologías y Conceptos Clave](https://github.com/tpII/2026-g4-sensorhub/wiki/02-Tecnologias-y-Conceptos-Clave) | MCP, MQTT, EMQX, InfluxDB y ESP-IDF — fundamentos y criterios de selección; tecnologías complementarias |
 | 📡 [03. Contrato de Mensajería MQTT](https://github.com/tpII/2026-g4-sensorhub/wiki/03-Contrato-de-Mensajeria-MQTT) | Especificación de tópicos, payloads, QoS y estrategias por dispositivo |
 | ⚙️ [04. Infraestructura y Pipeline EMQX-InfluxDB](https://github.com/tpII/2026-g4-sensorhub/wiki/04-Infraestructura-y-Pipeline-EMQX-InfluxDB) | Stack Docker, reglas SQL y representación dual de estados |
 | 🤖 [05. Servidor MCP y LLM](https://github.com/tpII/2026-g4-sensorhub/wiki/05-Servidor-MCP-y-LLM) | SDK oficial de MCP (v2), transporte Streamable HTTP, arquitectura y diseño de tools |
 | 🧭 [06. Diseño de Tools MCP por Dispositivo](https://github.com/tpII/2026-g4-sensorhub/wiki/06-Diseno-de-Tools-MCP-por-Dispositivo) | Criterios normativos, catálogo por sensor/actuador y resolución en dos pasos |
 | 🔌 [07. Firmwares y Dispositivos ESP32](https://github.com/tpII/2026-g4-sensorhub/wiki/07-Firmwares-y-Dispositivos-ESP32) | Arquitectura del firmware, flujo de ejecución, dispositivos (DHT, PIR, Switch) y configuración |
+| 💬 [08. Cliente MCP con chat](https://github.com/tpII/2026-g4-sensorhub/wiki/08-Agente-Local-y-Flujo-de-una-Consulta) | Cliente MCP propio con chat web y registro de cada mensaje entre usuario, modelo y servidor |
 | 📓 [Bitácora de Avance Semanal](https://github.com/tpII/2026-g4-sensorhub/wiki/Bitacora) | Registro cronológico del progreso del equipo |
 
 ---
