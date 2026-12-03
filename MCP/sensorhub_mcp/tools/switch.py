@@ -35,6 +35,7 @@ from .common import (
     run_blocking,
     validate_device_id,
 )
+from .status import offline_lines
 
 logger = logging.getLogger(__name__)
 
@@ -96,6 +97,39 @@ async def _query_switch_summary(
     return summarize_binary_state_range(prior_active, bool_points, start_dt, end_dt)
 
 
+async def _offline_note(
+    ctx: Context, device_id: str, start_dt: datetime, end_dt: datetime, subject: str
+) -> str:
+    """Aclaración para respuestas sobre un rango: '' si el switch estuvo online
+    todo el tiempo; si no, lista los intervalos offline. `subject` describe qué no
+    puede garantizarse (p. ej. 'que el conteo sea completo')."""
+    lines = await offline_lines(ctx, device_id, start_dt, end_dt)
+    if not lines:
+        return ""
+    return (
+        f" Pero el switch no estuvo online durante todo el rango, por lo que no puede "
+        f"asegurarse {subject}. Intervalos en los que el dispositivo estuvo fuera de línea:\n"
+        + "\n".join(lines)
+    )
+
+
+async def _since_note(ctx: Context, device_id: str, since_dt: datetime) -> str:
+    """Aclaración para el último estado conocido: '' si el switch estuvo online
+    desde que lo publicó (`since_dt`) hasta ahora; si no, lista los cortes."""
+    # El switch estaba online en `since_dt` (acababa de publicar), así que no hace
+    # falta mirar el pasado.
+    lines = await offline_lines(
+        ctx, device_id, since_dt, datetime.now(timezone.utc), online_at_start=True
+    )
+    if not lines:
+        return ""
+    return (
+        " Pero entre ese instante y ahora el switch estuvo fuera de línea en los "
+        "siguientes intervalos, por lo que no puede asegurarse que ese siga siendo su estado:\n"
+        + "\n".join(lines)
+    )
+
+
 @mcp.tool(annotations=actuator_command("Cambiar estado de un switch"))
 async def set_switch_state(device_id: DeviceIdParam, state: SwitchStateParam) -> str:
     """
@@ -145,9 +179,12 @@ async def get_switch_state(device_id: DeviceIdParam, ctx: Context) -> str:
     """
     Consulta si un actuador switch está actualmente encendido ('on') o apagado
     ('off'), sin modificar su estado, junto con la hora del último cambio
-    confirmado. Si el usuario nombró el actuador por un lugar o un apodo ("la
-    oficina"), llamar primero a resolve_device_id con device_type='switch'; si
-    dio su device_id, usarlo directamente.
+    confirmado. Si desde ese instante el switch estuvo fuera de línea, la
+    respuesta lo informa junto con los intervalos del corte: informarlos al
+    usuario, porque el estado puede no ser el actual. Si el usuario nombró el
+    actuador por un lugar o un apodo ("la oficina"), llamar primero a
+    resolve_device_id con device_type='switch'; si dio su device_id, usarlo
+    directamente.
     """
     device_id = await _switch(device_id)
 
@@ -156,12 +193,17 @@ async def get_switch_state(device_id: DeviceIdParam, ctx: Context) -> str:
         state = retained["state"]
         ts = retained.get("ts")
         if isinstance(ts, (int, float)) and ts > 0:
-            time_str = datetime.fromtimestamp(ts / 1000, tz=timezone.utc).strftime("%Y-%m-%d %H:%M:%S UTC")
+            since_dt = datetime.fromtimestamp(ts / 1000, tz=timezone.utc)
+            time_str = since_dt.strftime("%Y-%m-%d %H:%M:%S UTC")
             return (
                 f"El switch '{device_id}' está {_state_label(state)} "
                 f"('{state}', confirmado a las {time_str})."
-            )
-        return f"El switch '{device_id}' está {_state_label(state)} ('{state}')."
+            ) + await _since_note(ctx, device_id, since_dt)
+        return (
+            f"El último estado publicado por el switch '{device_id}' es {_state_label(state)} "
+            f"('{state}'), sin hora de confirmación, por lo que no puede verificarse si estuvo "
+            "fuera de línea desde entonces."
+        )
 
     logger.debug("Sin mensaje retenido para switch '%s'; se consulta InfluxDB", device_id)
     try:
@@ -175,10 +217,11 @@ async def get_switch_state(device_id: DeviceIdParam, ctx: Context) -> str:
     if state_val not in ("on", "off"):
         return f"No se encontraron registros de estado en las últimas 24h para el switch '{device_id}'."
 
+    since_dt = datetime.strptime(time_str, "%Y-%m-%d %H:%M:%S UTC").replace(tzinfo=timezone.utc)
     return (
         f"El switch '{device_id}' está {_state_label(state_val)} "
         f"('{state_val}', último registro a las {time_str})."
-    )
+    ) + await _since_note(ctx, device_id, since_dt)
 
 
 @mcp.tool(annotations=read_only("Tiempo encendido de un switch en un rango"))
@@ -191,7 +234,9 @@ async def get_switch_on_duration(
     """
     Calcula cuánto tiempo acumulado estuvo encendido ('on') un actuador switch
     entre dos instantes, recorriendo sus transiciones de estado en InfluxDB. Si
-    el usuario nombró el actuador por un lugar o un apodo, llamar primero a
+    la respuesta indica que el switch estuvo offline en algún intervalo del
+    rango, informar esos intervalos: la duración puede no ser exacta. Si el
+    usuario nombró el actuador por un lugar o un apodo, llamar primero a
     resolve_device_id con device_type='switch'; si dio su device_id, usarlo
     directamente.
     """
@@ -203,12 +248,15 @@ async def get_switch_on_duration(
         f"{start_dt.strftime('%Y-%m-%d %H:%M:%S')} y "
         f"{effective_end.strftime('%Y-%m-%d %H:%M:%S')} UTC"
     )
+    note = await _offline_note(
+        ctx, device_id, start_dt, effective_end, "que la duración sea exacta"
+    )
     if not summary.had_data:
-        return f"No hay registros del switch '{device_id}' entre {rango}."
+        return f"No hay registros del switch '{device_id}' entre {rango}." + note
 
     dur_str = _format_duration(summary.active_seconds)
     extra = " (continúa encendido al cierre del período)" if summary.currently_active else ""
-    return f"Entre {rango}, el switch '{device_id}' estuvo encendido durante {dur_str}{extra}."
+    return f"Entre {rango}, el switch '{device_id}' estuvo encendido durante {dur_str}{extra}." + note
 
 
 @mcp.tool(annotations=read_only("Cantidad de encendidos de un switch en un rango"))
@@ -221,7 +269,9 @@ async def count_switch_toggles(
     """
     Cuenta cuántas veces se encendió (transiciones a 'on') y se apagó
     (transiciones a 'off') un actuador switch dentro de un rango de tiempo. Si
-    el usuario nombró el actuador por un lugar o un apodo, llamar primero a
+    la respuesta indica que el switch estuvo offline en algún intervalo del
+    rango, informar esos intervalos: el conteo puede estar incompleto. Si el
+    usuario nombró el actuador por un lugar o un apodo, llamar primero a
     resolve_device_id con device_type='switch'; si dio su device_id, usarlo
     directamente.
     """
@@ -233,17 +283,20 @@ async def count_switch_toggles(
         f"{start_dt.strftime('%Y-%m-%d %H:%M:%S')} y "
         f"{effective_end.strftime('%Y-%m-%d %H:%M:%S')} UTC"
     )
+    note = await _offline_note(
+        ctx, device_id, start_dt, effective_end, "que el conteo sea completo"
+    )
     if not summary.had_data:
-        return f"No hay registros de actividad del switch '{device_id}' entre {rango}."
+        return f"No hay registros de actividad del switch '{device_id}' entre {rango}." + note
 
     if summary.activations == 0 and summary.deactivations == 0:
         estado_fijo = "encendido" if summary.prior_active else "apagado"
         return (
             f"Entre {rango}, el switch '{device_id}' no cambió de estado "
-            f"(0 encendidos y 0 apagados; permaneció {estado_fijo})."
+            f"(0 encendidos y 0 apagados; permaneció {estado_fijo})." + note
         )
 
     enc_str = "1 vez" if summary.activations == 1 else f"{summary.activations} veces"
     apag_str = "1 vez" if summary.deactivations == 1 else f"{summary.deactivations} veces"
-    return f"Entre {rango}, el switch '{device_id}' se encendió {enc_str} y se apagó {apag_str}."
+    return f"Entre {rango}, el switch '{device_id}' se encendió {enc_str} y se apagó {apag_str}." + note
 

@@ -11,8 +11,8 @@ fuente de la que leen, siguiendo el criterio de la sección 4 de la página 05:
   sobre la serie `device_status.online` de InfluxDB.
 
 `offline_lines` vive acá y no en `tools/pir.py` porque no tiene nada de específico
-del PIR: las tools de PIR la usan para avisar en qué intervalos no puede
-asegurarse una respuesta, y la tool de rango la usa como respuesta en sí misma.
+del PIR: las tools de PIR y de switch la usan para avisar en qué intervalos no
+puede asegurarse una respuesta, y la tool de rango la usa como respuesta en sí misma.
 
 A diferencia del resto del catálogo estas tools no son específicas de un tipo de
 dispositivo: `status` es transversal a los tres (wiki, 03, sección 1)."""
