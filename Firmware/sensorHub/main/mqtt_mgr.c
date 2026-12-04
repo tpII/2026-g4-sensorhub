@@ -89,6 +89,8 @@ esp_err_t mqtt_mgr_init(const char *client_id) {
     esp_mqtt_client_config_t mqtt_cfg = {
         .broker.address.uri = CONFIG_BROKER_URI,
         .credentials.client_id = cid,
+        // El broker publica el Last Will tras 1,5 x keepalive sin trafico (~15 s)
+        .session.keepalive = 10,
         .session.last_will = {
             .topic = system_get_status_topic(),
             .msg = "{\"online\":false}",
