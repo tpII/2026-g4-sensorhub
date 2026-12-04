@@ -11,7 +11,7 @@ import asyncio
 import json
 import os
 from contextlib import AsyncExitStack
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 
 import httpx2
 from anthropic import AsyncAnthropic
@@ -36,7 +36,11 @@ ANTHROPIC_MODEL = os.environ["ANTHROPIC_MODEL"]
 # plus the reply, so leave room for both.
 MAX_TOKENS = 10000
 MAX_TOOL_TURNS = 10
-SYSTEM_PROMPT = "Respondé en español, breve y directo. Fecha y hora actual (UTC): {now}."
+SYSTEM_PROMPT = (
+    "Respondé en español, breve y directo. Fecha y hora actual: {now_utc} (UTC), {now_local} (local del usuario, {zone}). "
+    "Las horas que menciona el usuario son locales, salvo que diga otra cosa: convertilas a UTC antes de llamar "
+    "a las herramientas. Las herramientas responden en UTC: informale las horas en su hora local."
+)
 # Qwen3 "piensa" antes de responder; apagarlo reduce la latencia (extensión de vLLM).
 ENABLE_THINKING = os.getenv("ENABLE_THINKING", "false").lower() == "true"
 MCP_URL = os.environ["MCP_URL"]
@@ -177,13 +181,19 @@ class MCPClient:
             return ElicitResult(action="cancel")
         return ElicitResult(action="accept", content={field: choice})
 
-    async def process_query(self, query: str) -> str:
+    async def process_query(self, query: str, utc_offset_minutes: int = 0) -> str:
         """Process a query using Claude and available tools"""
         history_length = len(self.messages)
         self.messages.append({"role": "user", "content": query})
 
         # Instrucciones del servidor MCP + resources del servidor + nuestro system prompt mínimo.
-        system = SYSTEM_PROMPT.format(now=datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S"))
+        now = datetime.now(timezone.utc)
+        local = now.astimezone(timezone(timedelta(minutes=utc_offset_minutes)))  # "UTC-03:00"
+        system = SYSTEM_PROMPT.format(
+            now_utc=now.strftime("%Y-%m-%d %H:%M:%S"),
+            now_local=local.strftime("%Y-%m-%d %H:%M:%S"),
+            zone=local.tzname(),
+        )
         for resource in reversed(self.resources):
             system = f'<resource uri="{resource["uri"]}">\n{resource["text"]}\n</resource>\n\n' + system
         if self.instructions:
@@ -311,7 +321,7 @@ async def chat(body: dict = Body(...)):
     client = MCPClient(trace, body["chat_id"])
     try:
         await client.connect_to_server(MCP_URL)
-        reply = await client.process_query(body["message"])
+        reply = await client.process_query(body["message"], int(body.get("utc_offset_minutes", 0)))
         return {"reply": reply, "trace": trace}
     except Exception as e:
         while isinstance(e, BaseExceptionGroup) and e.exceptions:  # TaskGroup oculta la causa real

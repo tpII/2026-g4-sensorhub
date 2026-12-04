@@ -63,7 +63,7 @@ f.onsubmit = async (e) => {
     }
   }, 1000);
   try {
-    const r = await fetch("/chat", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ message: text, chat_id: chatId }) });
+    const r = await fetch("/chat", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ message: text, chat_id: chatId, utc_offset_minutes: -new Date().getTimezoneOffset() }) });
     const data = await r.json();
     clearInterval(timer); out.innerHTML = "";
     step("", "Pregunta: " + text);

@@ -187,6 +187,8 @@ def query_state_series(
 
     Con `fetch_prior=False` se omite la consulta del estado previo (`prior_val` es
     `None`): para cuando el llamador ya conoce el estado al inicio del rango."""
+    # `group()` une las series de un mismo device_id (una MAC usada antes con otro
+    # device_type tiene una serie de `device_status` por tipo) antes de ordenar.
     # `lookback_days=None`: sin límite (Flux exige un inicio de rango; 0 = inicio de los tiempos).
     prior_start = "0" if lookback_days is None else _flux_rfc3339(start_dt - timedelta(days=lookback_days))
     start_rfc3339 = _flux_rfc3339(start_dt)
@@ -199,6 +201,8 @@ def query_state_series(
       |> filter(fn: (r) => r._measurement == "{measurement}")
       |> filter(fn: (r) => r.device_id == "{device_id}")
       |> filter(fn: (r) => r._field == "{field}")
+      |> group()
+      |> sort(columns: ["_time"])
       |> last()
     '''
     prior_val = None
@@ -213,6 +217,7 @@ def query_state_series(
       |> filter(fn: (r) => r._measurement == "{measurement}")
       |> filter(fn: (r) => r.device_id == "{device_id}")
       |> filter(fn: (r) => r._field == "{field}")
+      |> group()
       |> sort(columns: ["_time"], desc: false)
     '''
     points: list[tuple[datetime, Any]] = []
