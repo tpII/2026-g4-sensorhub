@@ -92,7 +92,7 @@ cd Stack
 cp .env.example .env
 ```
 
-Completar en `.env` las contraseñas MQTT (`MQTT_ESP_PASSWORD` y `MQTT_MCP_PASSWORD`) y la del usuario de solo lectura de InfluxDB (`INFLUXDB_READER_PASSWORD`) y la de la credencial de escritura de EMQX (`INFLUXDB_WRITER_PASSWORD`): el stack no arranca sin ellas. Por ejemplo, generarlas con `openssl rand -hex 24`. Si es necesario, personalizar también el resto de las credenciales (usuario y contraseña de EMQX Dashboard, credenciales y token de InfluxDB).
+Completar en `.env` las contraseñas MQTT (`MQTT_ESP_PASSWORD` y `MQTT_MCP_PASSWORD`), la del usuario de solo lectura de InfluxDB (`INFLUXDB_READER_PASSWORD`) y la de la credencial de escritura de EMQX (`INFLUXDB_WRITER_PASSWORD`): el stack no arranca sin ellas. Por ejemplo, generarlas con `openssl rand -hex 24`. Si es necesario, personalizar también el resto de las credenciales (usuario y contraseña de EMQX Dashboard, credenciales y token de InfluxDB).
 
 #### Credenciales MQTT
 
