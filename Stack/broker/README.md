@@ -24,7 +24,7 @@ Se implementa patron de **Plantilla + Inyección en Arranque** para facilitar la
 
 ## Pipeline de Integración: Tópicos MQTT ➔ InfluxDB
 
-En la edición Open Source (Community Edition) de EMQX, la integración con InfluxDB v2 se realiza de forma nativa mediante **HTTP Actions** enviando **Line Protocol** directamente al endpoint `/api/v2/write`.
+En la edición Open Source (Community Edition) de EMQX, la integración con InfluxDB v2 se realiza de forma nativa mediante **HTTP Actions** enviando **Line Protocol** directamente al endpoint `/write` (compatibilidad v1).
 
 La configuración se divide en 3 bloques esenciales:
 
@@ -38,7 +38,7 @@ connectors {
     influxdb {
       url = "http://sensorhub_influxdb:8086"
       headers {
-        Authorization = "Token ${INFLUXDB_ADMIN_TOKEN}"
+        Authorization = "Basic ${INFLUXDB_WRITER_AUTH}"
         Content-Type = "text/plain; charset=utf-8"
       }
     }
@@ -48,7 +48,7 @@ connectors {
 
 NOTA: Notar que si bien aca la URL esta "hardcodeada", usa el nombre del contenedor dentro de la red interna de docker, por lo que no deberia porque cambiarse este valor si todo el stack corre en el mismo servidor (y en la misma red de docker)
 
-- **Nota:** Evita repetir la URL y el token en cada acción. Define el pool de conexiones HTTP persistentes para máxima eficiencia.
+- **Nota:** Evita repetir la URL y las credenciales en cada acción. Define el pool de conexiones HTTP persistentes para máxima eficiencia.
 
 ### 2. Acciones de Formateo Line Protocol (`actions.http.<nombre>`)
 
@@ -61,7 +61,7 @@ actions {
       connector = influxdb
       parameters {
         method = post
-        path = "/api/v2/write?org=${INFLUXDB_ORG}&bucket=${INFLUXDB_BUCKET}&precision=s"
+        path = "/write?db=${INFLUXDB_BUCKET}&precision=s"
         body = "dht_telemetry,device_type=${device_type},device_id=${device_id} temperature=${temperature},humidity=${humidity}"
       }
     }
@@ -137,9 +137,9 @@ actions {
       enable = true
       parameters {
         method = post
-        path = "/api/v2/write?org=${INFLUXDB_ORG}&bucket=${INFLUXDB_BUCKET}&precision=s"
+        path = "/write?db=${INFLUXDB_BUCKET}&precision=s"
         headers {
-          Authorization = "Token ${INFLUXDB_ADMIN_TOKEN}"
+          Authorization = "Basic ${INFLUXDB_WRITER_AUTH}"
           Content-Type = "text/plain; charset=utf-8"
         }
         body = "bmp_telemetry,device_type=${device_type},device_id=${device_id} pressure=${pressure},temperature=${temperature}"

@@ -11,12 +11,15 @@ set -e
 TEMPLATES_DIR="/opt/emqx/templates" # El entrypoint corre dentro del contenedor, las rutas son internas a emqx.
 TARGET_DIR="/opt/emqx/etc"
 
+# Header Basic de la credencial de solo escritura (ver influxdb/init/02-usuario-escritura.sh)
+INFLUXDB_WRITER_AUTH=$(printf '%s:%s' "$INFLUXDB_WRITER_USERNAME" "$INFLUXDB_WRITER_PASSWORD" | base64 | tr -d '\n')
+
 # Funcion para reemplazar las variables de un archivo .template con los valores de las variables de entorno del contenedor
 substitute_vars() {
     sed \
         -e "s|\${EMQX_DASHBOARD__DEFAULT_USERNAME}|${EMQX_DASHBOARD__DEFAULT_USERNAME:-admin}|g" \
         -e "s|\${EMQX_DASHBOARD__DEFAULT_PASSWORD}|${EMQX_DASHBOARD__DEFAULT_PASSWORD:-admin}|g" \
-        -e "s|\${INFLUXDB_ADMIN_TOKEN}|${INFLUXDB_ADMIN_TOKEN}|g" \
+        -e "s|\${INFLUXDB_WRITER_AUTH}|${INFLUXDB_WRITER_AUTH}|g" \
         -e "s|\${INFLUXDB_ORG}|${INFLUXDB_ORG:-sensorhub}|g" \
         -e "s|\${INFLUXDB_BUCKET}|${INFLUXDB_BUCKET:-sensorhub}|g" \
         -e "s|\${MQTT_ESP_USERNAME}|${MQTT_ESP_USERNAME}|g" \

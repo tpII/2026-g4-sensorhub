@@ -142,7 +142,7 @@ connectors {
       pool_type = random
       enable_pipelining = 100
       headers {
-        Authorization = "Token ${INFLUXDB_ADMIN_TOKEN}"
+        Authorization = "Basic ${INFLUXDB_WRITER_AUTH}"
         Content-Type = "text/plain; charset=utf-8"
       }
     }

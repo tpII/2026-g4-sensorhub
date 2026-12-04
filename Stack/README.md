@@ -92,7 +92,7 @@ cd Stack
 cp .env.example .env
 ```
 
-Completar en `.env` las contraseñas MQTT (`MQTT_ESP_PASSWORD` y `MQTT_MCP_PASSWORD`) y la del usuario de solo lectura de InfluxDB (`INFLUXDB_READER_PASSWORD`): el stack no arranca sin ellas. Por ejemplo, generarlas con `openssl rand -hex 24`. Si es necesario, personalizar también el resto de las credenciales (usuario y contraseña de EMQX Dashboard, credenciales y token de InfluxDB).
+Completar en `.env` las contraseñas MQTT (`MQTT_ESP_PASSWORD` y `MQTT_MCP_PASSWORD`) y la del usuario de solo lectura de InfluxDB (`INFLUXDB_READER_PASSWORD`) y la de la credencial de escritura de EMQX (`INFLUXDB_WRITER_PASSWORD`): el stack no arranca sin ellas. Por ejemplo, generarlas con `openssl rand -hex 24`. Si es necesario, personalizar también el resto de las credenciales (usuario y contraseña de EMQX Dashboard, credenciales y token de InfluxDB).
 
 #### Credenciales MQTT
 
@@ -154,7 +154,7 @@ docker compose ps
 > El token de administrador configurado por defecto para InfluxDB es:
 > `sensorhub_admin_secret_token_123`
 > La organización por defecto es `sensorhub` y el bucket es `sensorhub`.
-> El motor de reglas de EMQX escribe en InfluxDB con este token. El servidor MCP, en cambio, consulta con el usuario de solo lectura `INFLUXDB_READER_USERNAME` (`mcp_reader`), que se crea en el arranque en frío ([`influxdb/init/01-usuario-lectura.sh`](influxdb/init/01-usuario-lectura.sh)). Si el volumen de InfluxDB ya estaba inicializado, crearlo a mano con `docker exec sensorhub_influxdb /docker-entrypoint-initdb.d/01-usuario-lectura.sh`.
+> EMQX no usa este token: escribe con la credencial de solo escritura `INFLUXDB_WRITER_USERNAME` (`emqx_writer`), que se crea en el arranque en frío ([`influxdb/init/02-usuario-escritura.sh`](influxdb/init/02-usuario-escritura.sh); sobre un volumen ya inicializado, `docker exec sensorhub_influxdb /docker-entrypoint-initdb.d/02-usuario-escritura.sh`). El servidor MCP, en cambio, consulta con el usuario de solo lectura `INFLUXDB_READER_USERNAME` (`mcp_reader`), que se crea en el arranque en frío ([`influxdb/init/01-usuario-lectura.sh`](influxdb/init/01-usuario-lectura.sh)). Si el volumen de InfluxDB ya estaba inicializado, crearlo a mano con `docker exec sensorhub_influxdb /docker-entrypoint-initdb.d/01-usuario-lectura.sh`.
 > Estos son valores de **desarrollo local**, publicados a propósito en `.env.example` y como default en `docker-compose.yml` para que el stack levante sin pasos manuales. No son secretos de producción: si el stack se expone fuera de la máquina de desarrollo, deben reemplazarse por valores propios en `.env`.
 
 ---

@@ -26,7 +26,8 @@ services:
       - MQTT_ESP_PASSWORD=${MQTT_ESP_PASSWORD:?Falta MQTT_ESP_PASSWORD en .env}
       - MQTT_MCP_USERNAME=${MQTT_MCP_USERNAME:-mcp}
       - MQTT_MCP_PASSWORD=${MQTT_MCP_PASSWORD:?Falta MQTT_MCP_PASSWORD en .env}
-      - INFLUXDB_ADMIN_TOKEN=${INFLUXDB_ADMIN_TOKEN:-sensorhub_admin_secret_token_123}
+      - INFLUXDB_WRITER_USERNAME=${INFLUXDB_WRITER_USERNAME:-emqx_writer}
+      - INFLUXDB_WRITER_PASSWORD=${INFLUXDB_WRITER_PASSWORD:?Falta INFLUXDB_WRITER_PASSWORD en .env}
       - INFLUXDB_ORG=${INFLUXDB_ORG:-sensorhub}
       - INFLUXDB_BUCKET=${INFLUXDB_BUCKET:-sensorhub}
     networks:
@@ -51,8 +52,11 @@ services:
       # Sin contraseña por defecto, igual que los usuarios MQTT.
       - INFLUXDB_READER_USERNAME=${INFLUXDB_READER_USERNAME:-mcp_reader}
       - INFLUXDB_READER_PASSWORD=${INFLUXDB_READER_PASSWORD:?Falta INFLUXDB_READER_PASSWORD en .env}
+      # Credencial de solo escritura para EMQX (ver influxdb/init/02-usuario-escritura.sh)
+      - INFLUXDB_WRITER_USERNAME=${INFLUXDB_WRITER_USERNAME:-emqx_writer}
+      - INFLUXDB_WRITER_PASSWORD=${INFLUXDB_WRITER_PASSWORD:?Falta INFLUXDB_WRITER_PASSWORD en .env}
     volumes:
-      # Scripts que corren una sola vez en el arranque en frío (usuario de solo lectura)
+      # Scripts que corren una sola vez en el arranque en frío (usuarios de lectura y de escritura)
       - ./influxdb/init:/docker-entrypoint-initdb.d:ro
       # Volumen exclusivo para datos de series temporales (TSDB)
       - influxdb_data:/var/lib/influxdb2
