@@ -55,7 +55,11 @@ INSTRUCTIONS = (
     "y puede tener un nombre amigable registrado (un lugar o un apodo, como 'living'). "
     "Si el usuario nombra un dispositivo por un lugar o un apodo, obtener primero su "
     "device_id con resolve_device_id; si da el device_id, usarlo directamente. "
-    "El resource sensorhub://device-types describe los tipos de dispositivo disponibles."
+    "El resource sensorhub://device-types describe los tipos de dispositivo disponibles. "
+    "Fechas y horas: pasarlas a las tools en ISO 8601 con zona horaria. Una hora local del "
+    "usuario se envía tal cual con su offset, sin convertirla (las 21:30 en UTC-3 son "
+    "2026-12-04T21:30:00-03:00); usar 'Z' solo si la hora ya está en UTC. Las tools responden "
+    "en UTC: informar al usuario en su hora local."
 )
 
 mcp = MCPServer(name="SensorHub", instructions=INSTRUCTIONS, lifespan=lifespan)

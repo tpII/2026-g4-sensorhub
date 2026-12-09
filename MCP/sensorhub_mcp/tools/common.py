@@ -46,8 +46,9 @@ RangeStartParam = Annotated[
     datetime,
     Field(
         description=(
-            "Inicio del rango en formato ISO 8601 (por ejemplo 2026-10-29T10:00:00Z); sin zona "
-            "horaria se interpreta como UTC. Convertir a este formato las expresiones relativas del "
+            "Inicio del rango en formato ISO 8601 con zona horaria. Una hora local del usuario va "
+            "tal cual con su offset, sin convertirla (por ejemplo 2026-10-29T10:00:00-03:00); sin "
+            "zona se interpreta como UTC. Convertir a este formato las expresiones relativas del "
             "usuario ('hoy', 'en la última hora')."
         )
     ),
@@ -57,8 +58,8 @@ RangeEndParam = Annotated[
     datetime,
     Field(
         description=(
-            "Fin del rango en formato ISO 8601; debe ser posterior al inicio. Si supera la hora "
-            "actual (por ejemplo al consultar 'hoy'), se recorta automáticamente al instante actual."
+            "Fin del rango, en el mismo formato que el inicio; debe ser posterior a él. Si supera la "
+            "hora actual (por ejemplo al consultar 'hoy'), se recorta automáticamente al instante actual."
         )
     ),
 ]

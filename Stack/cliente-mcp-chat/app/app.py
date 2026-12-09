@@ -38,8 +38,8 @@ MAX_TOKENS = 10000
 MAX_TOOL_TURNS = 10
 SYSTEM_PROMPT = (
     "Respondé en español, breve y directo. Fecha y hora actual: {now_utc} (UTC), {now_local} (local del usuario, {zone}). "
-    "Las horas que menciona el usuario son locales, salvo que diga otra cosa: convertilas a UTC antes de llamar "
-    "a las herramientas. Las herramientas responden en UTC: informale las horas en su hora local."
+    "Las horas que menciona el usuario son locales, salvo que diga otra cosa: pasalas a las herramientas tal cual, "
+    "con el offset del usuario y sin convertirlas a UTC. Las herramientas responden en UTC: informale las horas en su hora local."
 )
 # Qwen3 "piensa" antes de responder; apagarlo reduce la latencia (extensión de vLLM).
 ENABLE_THINKING = os.getenv("ENABLE_THINKING", "false").lower() == "true"

@@ -41,7 +41,8 @@ Timestamp = Annotated[
     datetime,
     Field(
         description=(
-            "Instante en formato ISO 8601 (por ejemplo 2026-10-02T15:00:00Z); sin zona horaria se "
+            "Instante en formato ISO 8601 con zona horaria. Una hora local del usuario va tal cual "
+            "con su offset, sin convertirla (por ejemplo 2026-10-02T15:00:00-03:00); sin zona se "
             "interpreta como UTC. Convertir a este formato las horas que el usuario exprese en "
             "lenguaje natural."
         )
