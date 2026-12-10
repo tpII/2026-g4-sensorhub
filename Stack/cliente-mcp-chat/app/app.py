@@ -36,11 +36,7 @@ ANTHROPIC_MODEL = os.environ["ANTHROPIC_MODEL"]
 # plus the reply, so leave room for both.
 MAX_TOKENS = 10000
 MAX_TOOL_TURNS = 10
-SYSTEM_PROMPT = (
-    "Respondé en español, breve y directo. Fecha y hora actual: {now_utc} (UTC), {now_local} (local del usuario, {zone}). "
-    "Las horas que menciona el usuario son locales, salvo que diga otra cosa: pasalas a las herramientas tal cual, "
-    "con el offset del usuario y sin convertirlas a UTC. Las herramientas responden en UTC: informale las horas en su hora local."
-)
+SYSTEM_PROMPT = "Respondé en español, breve y directo. Fecha y hora actual del usuario: {now_local} ({zone})."
 # Qwen3 "piensa" antes de responder; apagarlo reduce la latencia (extensión de vLLM).
 ENABLE_THINKING = os.getenv("ENABLE_THINKING", "false").lower() == "true"
 MCP_URL = os.environ["MCP_URL"]
@@ -190,7 +186,6 @@ class MCPClient:
         now = datetime.now(timezone.utc)
         local = now.astimezone(timezone(timedelta(minutes=utc_offset_minutes)))  # "UTC-03:00"
         system = SYSTEM_PROMPT.format(
-            now_utc=now.strftime("%Y-%m-%d %H:%M:%S"),
             now_local=local.strftime("%Y-%m-%d %H:%M:%S"),
             zone=local.tzname(),
         )
